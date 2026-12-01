@@ -1,0 +1,725 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Professional ID Card Generator</title>
+
+<!-- QR Code Library -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ min-height:100vh;
+ padding:25px;
+ background:linear-gradient(135deg,#eeedff,#dff6f4);
+ font-family:Arial,sans-serif;
+ color:#171b2c;
+}
+
+.back{
+ position:fixed;
+ top:16px;
+ left:18px;
+ color:#6758e8;
+ text-decoration:none;
+ font-weight:700;
+ z-index:5;
+}
+
+.container{
+ max-width:1100px;
+ margin:45px auto 20px;
+}
+
+.heading{text-align:center;margin-bottom:28px}
+.heading h1{margin:0;font-size:30px}
+.heading p{color:#73788d;margin-top:8px}
+
+.layout{
+ display:grid;
+ grid-template-columns:320px 1fr;
+ gap:35px;
+ align-items:start;
+}
+
+form{
+ background:white;
+ padding:24px;
+ border-radius:18px;
+ box-shadow:0 12px 35px #00000012;
+ display:flex;
+ flex-direction:column;
+ gap:8px;
+}
+
+form h2{margin:0 0 12px;font-size:20px}
+
+label{
+ font-size:12px;
+ font-weight:700;
+ margin-top:5px;
+}
+
+input{
+ width:100%;
+ padding:11px;
+ border:1px solid #dfe1eb;
+ border-radius:9px;
+ font:inherit;
+ font-size:13px;
+ outline:none;
+}
+
+input:focus{border-color:#6758e8}
+
+input[type=file]{font-size:12px}
+
+.preview{
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ gap:18px;
+}
+
+.tabs{
+ display:flex;
+ background:white;
+ padding:5px;
+ border-radius:12px;
+ gap:5px;
+ box-shadow:0 5px 20px #0000000d;
+}
+
+.tabs button{
+ border:0;
+ padding:11px 24px;
+ border-radius:8px;
+ background:transparent;
+ font-weight:700;
+ color:#62677a;
+ cursor:pointer;
+}
+
+.tabs button.active{
+ background:#6758e8;
+ color:white;
+}
+
+.card-wrap{
+ width:100%;
+ display:flex;
+ justify-content:center;
+}
+
+canvas{
+ width: min(100%, 420px);
+ height:auto;
+ border-radius:16px;
+ box-shadow:0 18px 45px #00000030;
+ background:white;
+}
+
+.actions{
+ display:flex;
+ flex-wrap:wrap;
+ justify-content:center;
+ gap:10px;
+}
+
+.action{
+ border:0;
+ padding:12px 18px;
+ border-radius:10px;
+ background:#6758e8;
+ color:white;
+ font-weight:700;
+ cursor:pointer;
+ transition:.2s;
+}
+
+.action:hover{transform:translateY(-2px);background:#5546d4}
+
+.action.secondary{background:#171b2c}
+
+.note{
+ font-size:12px;
+ color:#777d91;
+ text-align:center;
+ max-width:420px;
+ line-height:1.6;
+}
+
+/* Digital e-card */
+
+#digitalPage{
+ display:none;
+ max-width:480px;
+ margin:35px auto;
+}
+
+.digital-card{
+ background:white;
+ border-radius:20px;
+ overflow:hidden;
+ box-shadow:0 15px 45px #0002;
+}
+
+.digital-header{
+ background:linear-gradient(120deg,#5142cf,#19a9a2);
+ padding:30px 22px;
+ text-align:center;
+ color:white;
+}
+
+.digital-header h2{font-size:22px;margin:0 0 8px}
+.digital-header p{font-size:12px;margin:0;opacity:.9}
+
+.digital-body{padding:25px}
+
+.digital-avatar{
+ width:85px;
+ height:85px;
+ border-radius:50%;
+ background:#eeedff;
+ color:#6758e8;
+ display:grid;
+ place-items:center;
+ font-size:30px;
+ font-weight:800;
+ margin:-55px auto 18px;
+ border:5px solid white;
+ position:relative;
+}
+
+.digital-name{text-align:center;font-size:23px;margin:0 0 5px}
+.digital-id{text-align:center;color:#6758e8;font-size:13px;font-weight:700}
+
+.detail{
+ padding:13px 0;
+ border-bottom:1px solid #eeeef3;
+}
+
+.detail span{
+ display:block;
+ color:#898da0;
+ font-size:10px;
+ font-weight:700;
+ text-transform:uppercase;
+ margin-bottom:5px;
+}
+
+.detail strong{font-size:14px;word-break:break-word}
+
+.digital-footer{
+ background:#f6f6fb;
+ padding:17px;
+ text-align:center;
+ font-size:11px;
+ color:#777d91;
+}
+
+@media(max-width:800px){
+ .layout{grid-template-columns:1fr}
+ form{max-width:450px;width:100%;margin:auto}
+ .container{margin-top:55px}
+}
+
+@media(max-width:450px){
+ body{padding:14px}
+ .heading h1{font-size:24px}
+ .tabs button{padding:10px 17px}
+}
+</style>
+</head>
+
+<body>
+
+<a class="back" href="../index.html">← Portfolio</a>
+
+<div id="generatorPage">
+
+<div class="container">
+
+<div class="heading">
+<h1>ID Card Generator</h1>
+<p>Create professional front-and-back digital identity cards.</p>
+</div>
+
+<div class="layout">
+
+<form id="detailsForm" onsubmit="return false">
+
+<h2>Personal Details</h2>
+
+<label>Full Name</label>
+<input id="n" value="Shivendra Pratap Singh">
+
+<label>Roll / ID Number</label>
+<input id="r" value="2501234567">
+
+<label>Course / Designation</label>
+<input id="c" value="B.Tech Information Technology">
+
+<label>Institute Name</label>
+<input id="i" value="SR Institute of Management & Technology">
+
+<label>Phone Number</label>
+<input id="ph" value="+91 94520 59582">
+
+<label>Email Address</label>
+<input id="em" type="email" placeholder="Enter email address">
+
+<label>Valid Till</label>
+<input id="v" value="2029">
+
+<label>Address</label>
+<input id="ad" placeholder="Enter address">
+
+<label>Emergency Contact</label>
+<input id="ec" placeholder="Emergency phone number">
+
+<label>Upload Photograph</label>
+<input id="f" type="file" accept="image/*">
+
+</form>
+
+<div class="preview">
+
+<div class="tabs">
+<button type="button" id="frontTab" class="active" onclick="showSide('front')">Front Side</button>
+<button type="button" id="backTab" onclick="showSide('back')">Back Side</button>
+</div>
+
+<div class="card-wrap">
+<canvas id="frontCanvas" width="840" height="1280"></canvas>
+<canvas id="backCanvas" width="840" height="1280" style="display:none"></canvas>
+</div>
+
+<div class="actions">
+<button class="action" onclick="downloadCard('front')">Download Front ↓</button>
+<button class="action secondary" onclick="downloadCard('back')">Download Back ↓</button>
+</div>
+
+<p class="note">
+Your QR code opens a digital version of this ID card.
+For scanning on another phone, first host this project online.
+</p>
+
+</div>
+</div>
+</div>
+</div>
+
+<!-- Digital E-card page -->
+
+<div id="digitalPage">
+<div class="digital-card">
+
+<div class="digital-header">
+<h2 id="digitalInstitute">Digital Identity Card</h2>
+<p>VERIFIED DIGITAL PROFILE</p>
+</div>
+
+<div class="digital-body">
+
+<div class="digital-avatar" id="digitalAvatar">S</div>
+
+<h2 class="digital-name" id="digitalName">Name</h2>
+<p class="digital-id" id="digitalID">ID Number</p>
+
+<div class="detail">
+<span>Course / Designation</span>
+<strong id="digitalCourse"></strong>
+</div>
+
+<div class="detail">
+<span>Institute</span>
+<strong id="digitalInstituteDetail"></strong>
+</div>
+
+<div class="detail">
+<span>Phone Number</span>
+<strong id="digitalPhone"></strong>
+</div>
+
+<div class="detail">
+<span>Email Address</span>
+<strong id="digitalEmail"></strong>
+</div>
+
+<div class="detail">
+<span>Address</span>
+<strong id="digitalAddress"></strong>
+</div>
+
+<div class="detail">
+<span>Emergency Contact</span>
+<strong id="digitalEmergency"></strong>
+</div>
+
+<div class="detail">
+<span>Valid Till</span>
+<strong id="digitalValidity"></strong>
+</div>
+
+</div>
+
+<div class="digital-footer">
+Digital identity profile generated using ID Card Generator.
+</div>
+
+</div>
+</div>
+
+<!-- Hidden QR generation area -->
+<div id="qrBox" style="position:absolute;left:-9999px"></div>
+
+<script>
+const front = document.getElementById("frontCanvas");
+const back = document.getElementById("backCanvas");
+
+const fx = front.getContext("2d");
+const bx = back.getContext("2d");
+
+let photo = null;
+let qrObject = null;
+let qrTimer = null;
+
+const get = id => document.getElementById(id).value.trim();
+
+function getDetails(){
+ return {
+  name:get("n"),
+  id:get("r"),
+  course:get("c"),
+  institute:get("i"),
+  phone:get("ph"),
+  email:get("em"),
+  valid:get("v"),
+  address:get("ad"),
+  emergency:get("ec")
+ };
+}
+
+function roundedRect(ctx,x,y,w,h,r){
+ ctx.beginPath();
+ ctx.roundRect(x,y,w,h,r);
+}
+
+function drawPhoto(ctx,x,y,w,h){
+ ctx.fillStyle="#eeedff";
+ roundedRect(ctx,x,y,w,h,18);
+ ctx.fill();
+
+ if(photo){
+  const scale=Math.max(w/photo.width,h/photo.height);
+  const sw=photo.width*scale;
+  const sh=photo.height*scale;
+
+  ctx.save();
+  roundedRect(ctx,x,y,w,h,18);
+  ctx.clip();
+  ctx.drawImage(photo,x+(w-sw)/2,y+(h-sh)/2,sw,sh);
+  ctx.restore();
+ }else{
+  ctx.fillStyle="#6758e8";
+  ctx.font="bold 25px Arial";
+  ctx.textAlign="center";
+  ctx.fillText("PHOTO",x+w/2,y+h/2);
+  ctx.textAlign="left";
+ }
+}
+
+function drawFront(){
+ const d=getDetails();
+
+ fx.clearRect(0,0,840,1280);
+ fx.fillStyle="#ffffff";
+ fx.fillRect(0,0,840,1280);
+
+ // Top gradient
+ const g=fx.createLinearGradient(0,0,840,0);
+ g.addColorStop(0,"#5142cf");
+ g.addColorStop(1,"#19a9a2");
+
+ fx.fillStyle=g;
+ fx.fillRect(0,0,840,280);
+
+ // Decorative circle
+ fx.fillStyle="rgba(255,255,255,.09)";
+ fx.beginPath();
+ fx.arc(760,40,180,0,Math.PI*2);
+ fx.fill();
+
+ fx.fillStyle="#fff";
+ fx.textAlign="center";
+ fx.font="bold 34px Arial";
+ fx.fillText(d.institute.slice(0,42)||"INSTITUTE NAME",420,90);
+
+ fx.font="bold 23px Arial";
+ fx.fillText("STUDENT IDENTITY CARD",420,145);
+
+ fx.font="16px Arial";
+ fx.fillText("OFFICIAL IDENTIFICATION",420,190);
+
+ // Photo
+ drawPhoto(fx,260,225,320,350);
+
+ // Name
+ fx.fillStyle="#171b2c";
+ fx.textAlign="center";
+ fx.font="bold 42px Arial";
+ fx.fillText(d.name.slice(0,28)||"Your Name",420,645);
+
+ fx.fillStyle="#6758e8";
+ fx.font="bold 23px Arial";
+ fx.fillText("ID: "+(d.id||"XXXXXXXX"),420,690);
+
+ // Details
+ const rows=[
+  ["COURSE / DESIGNATION",d.course],
+  ["CONTACT NUMBER",d.phone],
+  ["VALID TILL",d.valid]
+ ];
+
+ let y=785;
+
+ rows.forEach(([label,value])=>{
+  fx.fillStyle="#8b8fa0";
+  fx.font="bold 18px Arial";
+  fx.textAlign="center";
+  fx.fillText(label,420,y);
+
+  fx.fillStyle="#171b2c";
+  fx.font="25px Arial";
+  fx.fillText((value||"Not provided").slice(0,45),420,y+40);
+
+  y+=115;
+ });
+
+ // Footer
+ fx.fillStyle="#5142cf";
+ fx.fillRect(0,1170,840,110);
+
+ fx.fillStyle="#fff";
+ fx.font="bold 21px Arial";
+ fx.textAlign="center";
+ fx.fillText("AUTHORIZED STUDENT IDENTITY CARD",420,1235);
+}
+
+function drawBack(){
+ const d=getDetails();
+
+ bx.clearRect(0,0,840,1280);
+ bx.fillStyle="#ffffff";
+ bx.fillRect(0,0,840,1280);
+
+ const g=bx.createLinearGradient(0,0,840,0);
+ g.addColorStop(0,"#5142cf");
+ g.addColorStop(1,"#19a9a2");
+
+ bx.fillStyle=g;
+ bx.fillRect(0,0,840,235);
+
+ bx.fillStyle="#fff";
+ bx.textAlign="center";
+ bx.font="bold 38px Arial";
+ bx.fillText("IDENTITY CARD",420,95);
+
+ bx.font="22px Arial";
+ bx.fillText("INFORMATION & VERIFICATION",420,145);
+
+ // QR background
+ bx.fillStyle="#f3f3fb";
+ roundedRect(bx,270,280,300,300,22);
+ bx.fill();
+
+ bx.fillStyle="#171b2c";
+ bx.font="bold 24px Arial";
+ bx.fillText("SCAN TO VIEW DIGITAL ID",420,635);
+
+ // QR code will be drawn here
+
+ // Details
+ const rows=[
+  ["INSTITUTE",d.institute],
+  ["EMAIL",d.email],
+  ["ADDRESS",d.address],
+  ["EMERGENCY CONTACT",d.emergency],
+  ["VALIDITY",d.valid]
+ ];
+
+ let y=740;
+
+ rows.forEach(([label,value])=>{
+  bx.fillStyle="#8b8fa0";
+  bx.font="bold 17px Arial";
+  bx.textAlign="left";
+  bx.fillText(label,90,y);
+
+  bx.fillStyle="#171b2c";
+  bx.font="22px Arial";
+  bx.fillText((value||"Not provided").slice(0,48),90,y+34);
+
+  y+=90;
+ });
+
+ bx.fillStyle="#5142cf";
+ bx.fillRect(0,1170,840,110);
+
+ bx.fillStyle="#fff";
+ bx.font="bold 21px Arial";
+ bx.textAlign="center";
+ bx.fillText("IF FOUND, PLEASE CONTACT THE INSTITUTE",420,1235);
+}
+
+function getProfileURL(){
+ const data=getDetails();
+ const base=window.location.href.split("#")[0];
+
+ return base+"#ecard="+encodeURIComponent(JSON.stringify(data));
+}
+
+function updateQR(){
+ const box=document.getElementById("qrBox");
+ box.innerHTML="";
+
+ if(typeof QRCode==="undefined"){
+  console.warn("QR code library could not load.");
+  return;
+ }
+
+ try{
+  qrObject=new QRCode(box,{
+   text:getProfileURL(),
+   width:240,
+   height:240,
+   colorDark:"#171b2c",
+   colorLight:"#ffffff",
+   correctLevel:QRCode.CorrectLevel.M
+  });
+
+  setTimeout(()=>{
+   const qr=box.querySelector("canvas");
+   if(!qr)return;
+
+   drawBack();
+
+   bx.save();
+   bx.drawImage(qr,300,310,240,240);
+   bx.restore();
+
+  },150);
+
+ }catch(error){
+  console.error("QR generation error:",error);
+ }
+}
+
+function draw(){
+ drawFront();
+ drawBack();
+
+ clearTimeout(qrTimer);
+ qrTimer=setTimeout(updateQR,350);
+}
+
+function showSide(side){
+ const isFront=side==="front";
+
+ front.style.display=isFront?"block":"none";
+ back.style.display=isFront?"none":"block";
+
+ document.getElementById("frontTab").classList.toggle("active",isFront);
+ document.getElementById("backTab").classList.toggle("active",!isFront);
+}
+
+function downloadCard(side){
+ const canvas=side==="front"?front:back;
+ const a=document.createElement("a");
+
+ a.download="ID-Card-"+side+".png";
+ a.href=canvas.toDataURL("image/png");
+ a.click();
+}
+
+// Photo upload
+document.getElementById("f").addEventListener("change",e=>{
+ const file=e.target.files[0];
+ if(!file)return;
+
+ if(!file.type.startsWith("image/")){
+  alert("Please select an image file.");
+  return;
+ }
+
+ const reader=new FileReader();
+
+ reader.onload=()=>{
+  const img=new Image();
+
+  img.onload=()=>{
+   photo=img;
+   draw();
+  };
+
+  img.src=reader.result;
+ };
+
+ reader.readAsDataURL(file);
+});
+
+// Live updates
+document.getElementById("detailsForm").addEventListener("input",draw);
+
+// Digital e-card mode
+function showDigitalCard(data){
+ document.getElementById("generatorPage").style.display="none";
+ document.getElementById("digitalPage").style.display="block";
+
+ document.title="Digital ID - "+data.name;
+
+ const set=(id,value)=>{
+  document.getElementById(id).textContent=value||"Not provided";
+ };
+
+ set("digitalInstitute",data.institute||"Digital Identity Card");
+ set("digitalName",data.name);
+ set("digitalID","ID: "+(data.id||"Not provided"));
+ set("digitalCourse",data.course);
+ set("digitalInstituteDetail",data.institute);
+ set("digitalPhone",data.phone);
+ set("digitalEmail",data.email);
+ set("digitalAddress",data.address);
+ set("digitalEmergency",data.emergency);
+ set("digitalValidity",data.valid);
+
+ document.getElementById("digitalAvatar").textContent=
+  (data.name||"S").charAt(0).toUpperCase();
+}
+
+function checkDigitalMode(){
+ if(!location.hash.startsWith("#ecard="))return;
+
+ try{
+  const data=JSON.parse(
+   decodeURIComponent(location.hash.substring(7))
+  );
+
+  showDigitalCard(data);
+ }catch(error){
+  alert("This digital ID link is invalid.");
+ }
+}
+
+checkDigitalMode();
+draw();
+</script>
+
+</body>
+</html>
